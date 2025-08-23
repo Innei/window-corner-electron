@@ -254,10 +254,14 @@ private struct SystemTheme {
         }
 
         // Set maskImage as additional safeguard
-        effectView.maskImage = createHighQualityRoundedRectMask(
-            size: effectView.bounds.size,
-            radius: CGFloat(radius)
-        )
+        if radius > 0 {
+            effectView.maskImage = createHighQualityRoundedRectMask(
+                size: effectView.bounds.size,
+                radius: CGFloat(radius)
+            )
+        } else {
+            effectView.maskImage = nil
+        }
     }
 
     private static func updateExistingEffectView(

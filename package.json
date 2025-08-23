@@ -1,31 +1,37 @@
 {
   "name": "electron-window-corner-addon",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "description": "Native macOS window corner radius addon for Electron",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.cjs",
+      "import": "./dist/index.js"
+    },
+    "./addon": {
+      "require": "./build/Release/window_corner_native.node",
+      "import": "./build/Release/window_corner_native.node"
     }
   },
   "files": [
     "dist",
-    "build",
     "binding.gyp",
-    "swift"
+    "swift",
+    "dist",
+    "src",
+    "!swift/.build"
   ],
   "scripts": {
     "build:ts": "tsc",
-    "build:native": "npm run build:swift && node-gyp rebuild",
+    "build:native": "node -e \"if (process.platform === 'darwin') { require('child_process').execSync('npm run build:swift && node-gyp rebuild', { stdio: 'inherit' }); } else { console.log('Skipping native build on non-macOS platform'); }\"",
     "build": "npm run build:ts && npm run build:native",
     "build:swift": "cd swift && swift build -c release",
-    "build:debug": "npm run build:swift && node-gyp rebuild --debug",
-    "clean": "node-gyp clean && cd swift && swift package clean && rm -rf dist",
+    "build:debug": "node -e \"if (process.platform === 'darwin') { require('child_process').execSync('npm run build:swift && node-gyp rebuild --debug', { stdio: 'inherit' }); } else { console.log('Skipping debug build on non-macOS platform'); }\"",
+    "clean": "node -e \"if (process.platform === 'darwin') { require('child_process').execSync('node-gyp clean && cd swift && swift package clean', { stdio: 'inherit' }); }\" && rm -rf dist",
     "dev": "tsc --watch",
-    "install": "node-gyp rebuild",
+    "install": "npm run build:native",
     "test": "electron test-window-corner.js",
     "prepack": "npm run build"
   },
@@ -37,10 +43,11 @@
     "electron": ">=35.0.0"
   },
   "devDependencies": {
-    "node-gyp": "^10.0.0",
-    "typescript": "^5.3.0",
     "@types/node": "^20.0.0",
-    "electron": "^37.3.1"
+    "electron": "^37.3.1",
+    "node-gyp": "^10.0.0",
+    "tsdown": "0.14.1",
+    "typescript": "^5.3.0"
   },
   "keywords": [
     "napi",

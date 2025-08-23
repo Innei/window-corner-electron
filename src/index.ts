@@ -1,12 +1,6 @@
-import path from 'node:path'
+import { BrowserWindow } from 'electron'
 import os from 'node:os'
-import { fileURLToPath } from 'node:url'
-import { createRequire } from 'node:module'
-
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-const require = createRequire(import.meta.url)
+import path from 'node:path'
 
 // Constants
 export const DEFAULT_RADIUS = 32
@@ -38,15 +32,6 @@ export enum EffectState {
 export type VibrancyMaterialType = `${VibrancyMaterial}`
 export type EffectStateType = `${EffectState}`
 
-export interface BrowserWindow {
-  id?: number
-  webContents?: {
-    id: number
-  }
-  getBounds(): { x: number; y: number; width: number; height: number }
-  constructor: { name: string }
-}
-
 interface NativeModule {
   setCornerRadiusWithVibrancy(
     viewPointer: Buffer,
@@ -64,16 +49,21 @@ let nativeModule: NativeModule | null = null
 // Initialize native module
 function initNativeModule(): NativeModule {
   try {
-    // Try to load the native module
-    const modulePath = path.join(
-      __dirname,
-      '..',
-      'build',
-      'Release',
-      'window_corner_native.node',
-    )
-    // Use require for native modules as they don't support ES import
-    return require(modulePath)
+    try {
+      // Try to load the native module
+      const modulePath = path.join(
+        __dirname,
+        '..',
+        'build',
+        'Release',
+        'window_corner_native.node',
+      )
+      // Use require for native modules as they don't support ES import
+      return require(modulePath)
+    } catch {
+      const modulePath = require.resolve('electron-window-corner-addon/addon')
+      return require(modulePath)
+    }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     console.warn('WindowCorner native module not available:', errorMessage)
