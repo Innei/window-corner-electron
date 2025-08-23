@@ -1,11 +1,39 @@
 #!/usr/bin/env node
 
-import { app, BrowserWindow } from 'electron'
-import { WindowCorner } from './dist/index.js'
+import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
+import {
+  WindowCorner,
+  DEFAULT_RADIUS,
+  VibrancyMaterial,
+  EffectState,
+} from './dist/index.js'
+
+let testWindow = null
+
+// IPC handlers for dynamic configuration
+ipcMain.on('apply-window-corner', (event, { radius, vibrancy, effect }) => {
+  console.log(
+    `\n🔄 Applying settings: ${radius}px, ${vibrancy}, ${effect} on window ${testWindow.id}`,
+  )
+  if (testWindow) {
+    const result = WindowCorner.setCornerRadius(
+      testWindow,
+      radius,
+      vibrancy,
+      effect,
+    )
+    console.log(`   Result: ${result ? '✓' : '✗'} ${result}`)
+  }
+})
+
+ipcMain.on('theme-changed', (event, theme) => {
+  console.log(`\n🎨 Theme changed to: ${theme}`)
+  nativeTheme.themeSource = theme === 'dark' ? 'dark' : 'light'
+})
 
 async function runTests() {
-  console.log('\n🧪 WindowCorner Native Module Tests')
-  console.log('=====================================')
+  console.log('\n🧪 WindowCorner Dynamic Configuration Tool')
+  console.log('==========================================')
 
   // Basic availability test
   console.log('\n1. Testing module availability...')
@@ -25,110 +53,59 @@ async function runTests() {
 
   // Constants test
   console.log('\n3. Testing constants...')
-  console.log(`   Default radius: ${WindowCorner.DEFAULT_RADIUS}`)
+  console.log(`   Default radius: ${DEFAULT_RADIUS}`)
   console.log(
-    `   Vibrancy materials: ${
-      Object.keys(WindowCorner.VibrancyMaterial).length
-    } available`,
+    `   Vibrancy materials: ${Object.keys(VibrancyMaterial).length} available`,
   )
-  console.log(
-    `   Effect states: ${
-      Object.keys(WindowCorner.EffectState).length
-    } available`,
-  )
+  console.log(`   Effect states: ${Object.keys(EffectState).length} available`)
 
   // Create a test window
-  console.log('\n4. Creating test window...')
-  const win = new BrowserWindow({
+  console.log('\n4. Creating interactive test window...')
+  testWindow = new BrowserWindow({
     width: 800,
-    height: 600,
+    height: 700,
     show: false,
-
     frame: false,
     transparent: true,
     titleBarStyle: 'hiddenInset',
-
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
     },
   })
 
-  // Load a simple HTML page
-  win.loadURL(
-    'data:text/html,<html style="-webkit-app-region: drag;"><body><h1 style="text-align:center;margin-top:200px;font-family:system-ui;">WindowCorner Test Window</h1><p style="text-align:center">Check the window corners for rounded edges!</p></body></html>',
-  )
+  // Load interactive test interface
+  testWindow.loadFile('test-ui.html')
 
-  console.log('   ✓ Test window created')
+  console.log('   ✓ Interactive test window created')
 
-  // Test corner radius setting
-  console.log('\n5. Testing corner radius setting...')
+  // Set initial corner radius
+  console.log('\n5. Setting initial corner radius...')
   const setResult = WindowCorner.setCornerRadius(
-    win,
+    testWindow,
     24,
-    WindowCorner.VibrancyMaterial.UNDER_WINDOW_BACKGROUND,
-    WindowCorner.EffectState.ACTIVE,
+    VibrancyMaterial.UNDER_WINDOW_BACKGROUND,
+    EffectState.ACTIVE,
   )
   console.log(
-    `   Set corner radius result: ${setResult ? '✓' : '✗'} ${setResult}`,
+    `   Initial corner radius result: ${setResult ? '✓' : '✗'} ${setResult}`,
   )
 
-  // Wait a moment and test getting corner radius
+  // Show window after a brief delay
   setTimeout(() => {
-    console.log('\n6. Testing corner radius getting...')
-    const currentRadius = WindowCorner.getCornerRadius(win)
-    console.log(
-      `   Current radius: ${currentRadius >= 0 ? '✓' : '✗'} ${currentRadius}`,
-    )
+    console.log('\n✅ Interactive test tool ready!')
 
-    // Test border adjustment
-    console.log('\n7. Testing border adjustment...')
-    const borderResult = WindowCorner.adjustBorderProperties(
-      win,
-      1.5,
-      1,
-      1,
-      1,
-      0.3,
-    )
-    console.log(
-      `   Border adjustment result: ${
-        borderResult ? '✓' : '✗'
-      } ${borderResult}`,
-    )
-
-    console.log('\n✅ Tests completed!')
-    console.log('\n📖 Visual Verification:')
-    console.log('   - Check that the window has rounded corners (24px radius)')
-    console.log(
-      '   - Check that there is a subtle white border around the window',
-    )
-    console.log('   - The window should have a vibrancy effect background')
-    console.log('\n💡 Press any key to close...')
-
-    // Show window for visual verification
-    win.show()
-    win.focus()
+    // Show window for interactive testing
+    testWindow.show()
+    testWindow.focus()
 
     // Handle closing
-    win.on('closed', () => {
-      console.log('Window closed')
+    testWindow.on('closed', () => {
+      console.log('\n👋 Interactive test session ended')
+      testWindow = null
       app.quit()
     })
-
-    // Close on any keyboard input (only in terminal environment)
-    if (process.stdin.isTTY) {
-      try {
-        process.stdin.setRawMode(true)
-        process.stdin.resume()
-        process.stdin.on('data', () => {
-          win.close()
-        })
-      } catch {
-        console.log('Note: Keyboard input not available in this environment')
-      }
-    }
-  }, 1000)
+  }, 500)
 }
 
 // Run tests when Electron is ready

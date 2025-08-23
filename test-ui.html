@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html style="-webkit-app-region: drag;">
+<head>
+  <meta charset="UTF-8">
+  <title>WindowCorner Dynamic Config</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: transparent;
+      color: #333;
+      transition: color 0.3s ease;
+    }
+    .dark {
+      color: #fff;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .control-section {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      -webkit-app-region: no-drag;
+    }
+    .dark .control-section {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    select, input[type="range"], button {
+      -webkit-app-region: no-drag;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.1);
+      color: inherit;
+      margin: 5px;
+      backdrop-filter: blur(5px);
+    }
+    .dark select, .dark input[type="range"], .dark button {
+      background: rgba(0,0,0,0.3);
+      border-color: rgba(255,255,255,0.2);
+    }
+    button {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover {
+      background: rgba(255,255,255,0.2);
+      transform: translateY(-1px);
+    }
+    .dark button:hover {
+      background: rgba(0,0,0,0.4);
+    }
+    .theme-toggle {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      padding: 10px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .range-value {
+      display: inline-block;
+      min-width: 30px;
+      font-weight: bold;
+    }
+    h1 { margin-top: 0; }
+    .info {
+      font-size: 14px;
+      opacity: 0.8;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+  
+  <div class="container">
+    <h1>WindowCorner Dynamic Config</h1>
+    
+    <div class="control-section">
+      <h3>Corner Radius</h3>
+      <input type="range" id="radiusSlider" min="0" max="50" value="24" oninput="updateRadius()">
+      <span class="range-value" id="radiusValue">24</span>px
+    </div>
+    
+    <div class="control-section">
+      <h3>Vibrancy Material</h3>
+      <select id="vibrancySelect" onchange="updateVibrancy()">
+        <option value="titlebar">Titlebar</option>
+        <option value="selection">Selection</option>
+        <option value="menu">Menu</option>
+        <option value="popover">Popover</option>
+        <option value="sidebar">Sidebar</option>
+        <option value="header-view">Header View</option>
+        <option value="sheet">Sheet</option>
+        <option value="window-background">Window Background</option>
+        <option value="hudWindow">HUD Window</option>
+        <option value="full-screen-ui">Full Screen UI</option>
+        <option value="tool-tip">Tool Tip</option>
+        <option value="content-background">Content Background</option>
+        <option value="under-window-background" selected>Under Window Background</option>
+      </select>
+    </div>
+    
+    <div class="control-section">
+      <h3>Effect State</h3>
+      <select id="effectSelect" onchange="updateEffect()">
+        <option value="active" selected>Active</option>
+        <option value="inactive">Inactive</option>
+        <option value="followsWindowActiveState">Follows Window Active State</option>
+      </select>
+    </div>
+    
+    <div class="control-section">
+      <h3>Actions</h3>
+      <button onclick="applySettings()">Apply Settings</button>
+      <button onclick="resetToDefaults()">Reset to Defaults</button>
+    </div>
+    
+    <div class="info">
+      Current Settings: <span id="currentSettings">24px, under-window-background, active</span>
+    </div>
+  </div>
+  
+  <script>
+    const { ipcRenderer } = require('electron');
+    let isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    // Initialize theme
+    if (isDark) {
+      document.body.classList.add('dark');
+    }
+    
+    function toggleTheme() {
+      isDark = !isDark;
+      document.body.classList.toggle('dark', isDark);
+      console.log('Sending theme-changed:', isDark ? 'dark' : 'light');
+      ipcRenderer.send('theme-changed', isDark ? 'dark' : 'light');
+    }
+    
+    function updateCurrentSettings() {
+      const radius = document.getElementById('radiusSlider').value;
+      const vibrancy = document.getElementById('vibrancySelect').value;
+      const effect = document.getElementById('effectSelect').value;
+      document.getElementById('currentSettings').textContent = 
+        radius + 'px, ' + vibrancy + ', ' + effect;
+    }
+    
+    function applySettings() {
+      const radius = parseInt(document.getElementById('radiusSlider').value);
+      const vibrancy = document.getElementById('vibrancySelect').value;
+      const effect = document.getElementById('effectSelect').value;
+      
+      console.log('Sending apply-window-corner:', { radius, vibrancy, effect });
+      ipcRenderer.send('apply-window-corner', { radius, vibrancy, effect });
+    }
+    
+    // Auto-apply settings when controls change
+    function updateRadius() {
+      const value = document.getElementById('radiusSlider').value;
+      document.getElementById('radiusValue').textContent = value;
+      updateCurrentSettings();
+      applySettings(); // Auto-apply on slider change
+    }
+    
+    function updateVibrancy() {
+      updateCurrentSettings();
+      applySettings(); // Auto-apply on select change
+    }
+    
+    function updateEffect() {
+      updateCurrentSettings();
+      applySettings(); // Auto-apply on select change
+    }
+    
+    function resetToDefaults() {
+      document.getElementById('radiusSlider').value = 24;
+      document.getElementById('radiusValue').textContent = '24';
+      document.getElementById('vibrancySelect').value = 'under-window-background';
+      document.getElementById('effectSelect').value = 'active';
+      updateCurrentSettings();
+      applySettings();
+    }
+    
+    // Listen for system theme changes
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      isDark = e.matches;
+      document.body.classList.toggle('dark', isDark);
+    });
+    
+    // Initialize
+    updateCurrentSettings();
+  </script>
+</body>
+</html>

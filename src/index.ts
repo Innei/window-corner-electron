@@ -8,23 +8,35 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const require = createRequire(import.meta.url)
 
-// Define types for better type safety
-export type VibrancyMaterial =
-  | 'titlebar'
-  | 'selection'
-  | 'menu'
-  | 'popover'
-  | 'sidebar'
-  | 'header-view'
-  | 'sheet'
-  | 'window-background'
-  | 'hudWindow'
-  | 'full-screen-ui'
-  | 'tool-tip'
-  | 'content-background'
-  | 'under-window-background'
+// Constants
+export const DEFAULT_RADIUS = 32
 
-export type EffectState = 'active' | 'inactive' | 'followsWindowActiveState'
+// Define enums for better type safety
+export enum VibrancyMaterial {
+  TITLEBAR = 'titlebar',
+  SELECTION = 'selection',
+  MENU = 'menu',
+  POPOVER = 'popover',
+  SIDEBAR = 'sidebar',
+  HEADER_VIEW = 'header-view',
+  SHEET = 'sheet',
+  WINDOW_BACKGROUND = 'window-background',
+  HUD_WINDOW = 'hudWindow',
+  FULL_SCREEN_UI = 'full-screen-ui',
+  TOOL_TIP = 'tool-tip',
+  CONTENT_BACKGROUND = 'content-background',
+  UNDER_WINDOW_BACKGROUND = 'under-window-background',
+}
+
+export enum EffectState {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+  FOLLOWS_WINDOW_ACTIVE_STATE = 'followsWindowActiveState',
+}
+
+// Export types for backward compatibility
+export type VibrancyMaterialType = `${VibrancyMaterial}`
+export type EffectStateType = `${EffectState}`
 
 export interface BrowserWindow {
   id?: number
@@ -39,20 +51,12 @@ interface NativeModule {
   setCornerRadiusWithVibrancy(
     viewPointer: Buffer,
     radius: number,
-    vibrancyMaterial: VibrancyMaterial,
-    effectState: EffectState,
+    vibrancyMaterial: VibrancyMaterialType,
+    effectState: EffectStateType,
   ): boolean
   getCornerRadius(viewPointer: Buffer): number
   setDebugMode(enabled: boolean): void
   getDebugMode(): boolean
-  adjustBorderProperties(
-    viewPointer: Buffer,
-    borderWidth: number,
-    r: number,
-    g: number,
-    b: number,
-    a: number,
-  ): boolean
 }
 
 let nativeModule: NativeModule | null = null
@@ -80,7 +84,6 @@ function initNativeModule(): NativeModule {
       getCornerRadius: () => -1,
       setDebugMode: () => {},
       getDebugMode: () => false,
-      adjustBorderProperties: () => false,
     }
   }
 }
@@ -138,8 +141,8 @@ export interface WindowCornerAPI {
   setCornerRadius(
     view: BrowserWindow,
     radius?: number,
-    vibrancyMaterial?: VibrancyMaterial,
-    effectState?: EffectState,
+    vibrancyMaterial?: VibrancyMaterialType,
+    effectState?: EffectStateType,
   ): boolean
 
   /**
@@ -162,25 +165,6 @@ export interface WindowCornerAPI {
   getDebugMode(): boolean
 
   /**
-   * Adjust border properties
-   * @param view - Electron BrowserWindow or view
-   * @param borderWidth - Border width in pixels
-   * @param r - Red component (0-1)
-   * @param g - Green component (0-1)
-   * @param b - Blue component (0-1)
-   * @param a - Alpha component (0-1)
-   * @returns Success status
-   */
-  adjustBorderProperties(
-    view: BrowserWindow,
-    borderWidth: number,
-    r: number,
-    g: number,
-    b: number,
-    a: number,
-  ): boolean
-
-  /**
    * Check if the native module is available
    * @returns Availability status
    */
@@ -188,8 +172,8 @@ export interface WindowCornerAPI {
 
   // Constants
   readonly DEFAULT_RADIUS: number
-  readonly VibrancyMaterial: Record<string, VibrancyMaterial>
-  readonly EffectState: Record<string, EffectState>
+  readonly VibrancyMaterial: typeof VibrancyMaterial
+  readonly EffectState: typeof EffectState
 }
 
 export const WindowCorner: WindowCornerAPI = {
@@ -198,9 +182,9 @@ export const WindowCorner: WindowCornerAPI = {
    */
   setCornerRadius(
     view: BrowserWindow,
-    radius = 32,
-    vibrancyMaterial: VibrancyMaterial = 'under-window-background',
-    effectState: EffectState = 'active',
+    radius = DEFAULT_RADIUS,
+    vibrancyMaterial: VibrancyMaterialType = VibrancyMaterial.UNDER_WINDOW_BACKGROUND,
+    effectState: EffectStateType = EffectState.ACTIVE,
   ): boolean {
     if (os.platform() !== 'darwin') {
       console.log('WindowCorner: Corner radius is only supported on macOS')
@@ -282,46 +266,6 @@ export const WindowCorner: WindowCornerAPI = {
   },
 
   /**
-   * Adjust border properties
-   */
-  adjustBorderProperties(
-    view: BrowserWindow,
-    borderWidth: number,
-    r: number,
-    g: number,
-    b: number,
-    a: number,
-  ): boolean {
-    if (os.platform() !== 'darwin') {
-      return false
-    }
-
-    if (!nativeModule) {
-      return false
-    }
-
-    try {
-      const viewPointer = getContentViewPointer(view)
-      return nativeModule.adjustBorderProperties(
-        viewPointer,
-        borderWidth,
-        r,
-        g,
-        b,
-        a,
-      )
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : String(error)
-      console.error(
-        'WindowCorner: Failed to adjust border properties:',
-        errorMessage,
-      )
-      return false
-    }
-  },
-
-  /**
    * Check if the native module is available
    */
   isAvailable(): boolean {
@@ -329,29 +273,11 @@ export const WindowCorner: WindowCornerAPI = {
   },
 
   // Constants
-  DEFAULT_RADIUS: 32,
+  DEFAULT_RADIUS,
 
   // Vibrancy materials
-  VibrancyMaterial: {
-    TITLEBAR: 'titlebar',
-    SELECTION: 'selection',
-    MENU: 'menu',
-    POPOVER: 'popover',
-    SIDEBAR: 'sidebar',
-    HEADER_VIEW: 'header-view',
-    SHEET: 'sheet',
-    WINDOW_BACKGROUND: 'window-background',
-    HUD_WINDOW: 'hudWindow',
-    FULL_SCREEN_UI: 'full-screen-ui',
-    TOOL_TIP: 'tool-tip',
-    CONTENT_BACKGROUND: 'content-background',
-    UNDER_WINDOW_BACKGROUND: 'under-window-background',
-  } as const,
+  VibrancyMaterial,
 
   // Effect states
-  EffectState: {
-    ACTIVE: 'active',
-    INACTIVE: 'inactive',
-    FOLLOWS_WINDOW_ACTIVE_STATE: 'followsWindowActiveState',
-  } as const,
+  EffectState,
 }
