@@ -1,0 +1,67 @@
+{
+  "name": "electron-window-corner-addon",
+  "version": "1.0.0",
+  "description": "Native macOS window corner radius addon for Electron",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "build",
+    "binding.gyp",
+    "swift"
+  ],
+  "scripts": {
+    "build:ts": "tsc",
+    "build:native": "npm run build:swift && node-gyp rebuild",
+    "build": "npm run build:ts && npm run build:native",
+    "build:swift": "cd swift && swift build -c release",
+    "build:debug": "npm run build:swift && node-gyp rebuild --debug",
+    "clean": "node-gyp clean && cd swift && swift package clean && rm -rf dist",
+    "dev": "tsc --watch",
+    "install": "node-gyp rebuild",
+    "test": "node test/test.js",
+    "prepack": "npm run build"
+  },
+  "gypfile": true,
+  "dependencies": {
+    "node-addon-api": "^8.0.0"
+  },
+  "peerDependencies": {
+    "electron": ">=35.0.0"
+  },
+  "devDependencies": {
+    "node-gyp": "^10.0.0",
+    "typescript": "^5.3.0",
+    "@types/node": "^20.0.0",
+    "electron": "^37.3.1"
+  },
+  "keywords": [
+    "napi",
+    "swift",
+    "native",
+    "electron",
+    "macos",
+    "window",
+    "corner-radius"
+  ],
+  "author": "Innei",
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "packageManager": "pnpm@10.15.0+sha512.486ebc259d3e999a4e8691ce03b5cac4a71cbeca39372a9b762cb500cfdf0873e2cb16abe3d951b1ee2cf012503f027b98b6584e4df22524e0c7450d9ec7aa7b"
+}
